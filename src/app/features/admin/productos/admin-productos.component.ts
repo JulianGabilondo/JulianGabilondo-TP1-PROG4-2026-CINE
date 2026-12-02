@@ -2,7 +2,7 @@ import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CandyService } from '../../../core/services/candy.service';
 import { AdminCandyService, CandyCategoria } from '../../../core/services/admin-candy.service';
-import { CandyProducto, Combo } from '../../../models/candy.model';
+import { CandyProducto } from '../../../models/candy.model';
 
 @Component({
   selector: 'app-admin-productos',
@@ -16,7 +16,6 @@ export class AdminProductosComponent implements OnInit {
 
   productos = signal<CandyProducto[]>([]);
   categorias = signal<CandyCategoria[]>([]);
-  combos = signal<Combo[]>([]);
   error = signal<string | null>(null);
 
   formCategoria = this.fb.group({
@@ -30,11 +29,6 @@ export class AdminProductosComponent implements OnInit {
     puntosCanje: [null as number | null]
   });
 
-  formCombo = this.fb.group({
-    nombre: ['', Validators.required],
-    precioFijo: [0, [Validators.required, Validators.min(0)]]
-  });
-
   constructor(
     private candyService: CandyService,
     private adminCandyService: AdminCandyService
@@ -46,7 +40,6 @@ export class AdminProductosComponent implements OnInit {
 
   private async cargarTodo() {
     this.productos.set(await this.candyService.obtenerProductos());
-    this.combos.set(await this.candyService.obtenerCombos());
     this.categorias.set(await this.adminCandyService.obtenerCategorias());
   }
 
@@ -64,15 +57,6 @@ export class AdminProductosComponent implements OnInit {
     const { error } = await this.adminCandyService.crearProducto(v.nombre!, v.precio!, v.categoriaId!, v.puntosCanje ?? null);
     if (error) { this.error.set(error); return; }
     this.formProducto.reset();
-    await this.cargarTodo();
-  }
-
-  async guardarCombo() {
-    if (this.formCombo.invalid) return;
-    const v = this.formCombo.value;
-    const { error } = await this.adminCandyService.crearCombo(v.nombre!, v.precioFijo!);
-    if (error) { this.error.set(error); return; }
-    this.formCombo.reset();
     await this.cargarTodo();
   }
 }

@@ -1,0 +1,48 @@
+<h1>Proponé una película</h1>
+<p class="ayuda">
+  ¿Hay una película que te gustaría ver en el cine? Contanos cuál y por qué.
+  Podés tener una propuesta pendiente a la vez.
+</p>
+
+@if (pendiente(); as p) {
+  <article class="mensaje">
+    <h3>{{ p.titulo }}</h3>
+    <p>{{ p.descripcion }}</p>
+    <p><strong>Por qué:</strong> {{ p.motivo }}</p>
+    <p class="ayuda">Estado: pendiente de revisión.</p>
+  </article>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-admin">
+    <label class="campo-ancho">
+      Título
+      <input type="text" formControlName="titulo">
+    </label>
+    <label class="campo-ancho">
+      Descripción
+      <textarea formControlName="descripcion" rows="3"></textarea>
+    </label>
+    <label class="campo-ancho">
+      ¿Por qué querés verla en el cine?
+      <textarea formControlName="motivo" rows="3"></textarea>
+    </label>
+
+    @if (error()) { <p class="error-form campo-ancho">{{ error() }}</p> }
+    @if (exito()) { <p class="exito-form campo-ancho">{{ exito() }}</p> }
+
+    <div class="acciones-form">
+      <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Enviando...' : 'Enviar propuesta' }}</button>
+    </div>
+  </form>
+}
+
+@if (propuestas().length > 0) {
+  <h2>Mis propuestas</h2>
+  <table class="tabla-admin">
+    <thead><tr><th>Título</th><th>Estado</th></tr></thead>
+    <tbody>
+      @for (p of propuestas(); track p.id) {
+        <tr><td>{{ p.titulo }}</td><td>{{ p.estado }}</td></tr>
+      }
+    </tbody>
+  </table>
+}

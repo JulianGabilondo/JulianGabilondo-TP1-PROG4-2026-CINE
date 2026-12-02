@@ -195,3 +195,67 @@ table {
   font-size: 0.8rem;
   margin-right: 0.4rem;
 }
+
+// SPRINT: aviso de preventa (detalle de película y checkout)
+.aviso-preventa {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid #f5a524;
+  background: rgba(245, 165, 36, 0.12);
+  border-radius: 6px;
+}
+
+// SPRINT: combos en la página de compra
+.grid-combos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.combo {
+  position: relative;
+  padding: 1rem;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+
+  h3 { margin: 0 0 0.4rem; }
+  .combo-incluye { margin: 0 0 0.5rem; font-size: 0.9rem; }
+  .combo-precio { margin: 0 0 0.6rem; font-size: 1.25rem; font-weight: 700; }
+  .combo-ahorro { margin-left: 0.4rem; font-size: 0.8rem; font-weight: 600; color: #2f9e44; }
+  .combo-stepper { display: flex; align-items: center; gap: 0.75rem; }
+}
+
+// El combo destacado resalta: borde y fondo de acento
+.combo-destacado {
+  border: 2px solid #f5a524;
+  background: rgba(245, 165, 36, 0.1);
+  box-shadow: 0 4px 14px rgba(245, 165, 36, 0.25);
+}
+
+.combo-etiqueta {
+  position: absolute;
+  top: -0.65rem;
+  right: 0.75rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #f5a524;
+  color: #1a1a1a;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+// SPRINT: aviso de butacas VIP en el resumen del checkout
+.aviso-vip {
+  margin: 1rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid #f5a524;
+  border-radius: 8px;
+  background: rgba(245, 165, 36, 0.1);
+  font-size: 0.9rem;
+
+  p { margin: 0.4rem 0 0.6rem; }
+  label { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
+}
+
+.linea-vip { font-weight: 600; }

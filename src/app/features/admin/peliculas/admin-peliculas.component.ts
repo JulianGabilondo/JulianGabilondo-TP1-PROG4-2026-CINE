@@ -1,8 +1,10 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router'; // SPRINT: para leer los datos de una propuesta aceptada
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PeliculasService, Pelicula } from '../../../core/services/peliculas.service';
 import { FechaInputComponent } from '../../../shared/fecha-input/fecha-input.component';
 import { AdminPeliculasService } from '../../../core/services/admin-peliculas.service';
+import { calcularPreventa, formatearFecha } from '../../../shared/preventa'; // SPRINT: preventa
 
 @Component({
   selector: 'app-admin-peliculas',
@@ -13,12 +15,16 @@ import { AdminPeliculasService } from '../../../core/services/admin-peliculas.se
 })
 export class AdminPeliculasComponent implements OnInit {
   private fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute); // SPRINT
 
   peliculas = signal<Pelicula[]>([]);
   editandoId = signal<number | null>(null);
   archivoImagen = signal<File | null>(null);
   guardando = signal(false);
   error = signal<string | null>(null);
+
+  // SPRINT: true si el formulario se precargó desde una propuesta de un cliente
+  desdePropuesta = signal(false);
 
   form = this.fb.group({
     titulo: ['', Validators.required],
@@ -40,11 +46,34 @@ export class AdminPeliculasComponent implements OnInit {
 
   async ngOnInit() {
     await this.cargarPeliculas();
+
+    // SPRINT: si venimos de aceptar una propuesta, precargamos título y sinopsis
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('propuesta')) {
+      this.form.patchValue({ titulo: q.get('titulo') ?? '', sinopsis: q.get('sinopsis') ?? '' });
+      this.desdePropuesta.set(true);
+    }
   }
 
   private async cargarPeliculas() {
     await this.peliculasService.cargarCatalogo();
     this.peliculas.set(this.peliculasService.peliculas());
+  }
+
+  // SPRINT: explica en pantalla cuándo abre la venta y hasta cuándo rige el precio de preventa,
+  // según lo que se está cargando en el formulario. Devuelve null si no hay preventa configurada.
+  resumenPreventa(): string | null {
+    const v = this.form.value;
+    if (!v.fechaEstreno || v.precioPreventa == null) return null;
+
+    const info = calcularPreventa({
+      fecha_estreno: v.fechaEstreno,
+      precio_preventa: v.precioPreventa,
+      dias_preventa: v.diasPreventa ?? 0
+    });
+
+    return `La venta se abre el ${formatearFecha(info.fechaApertura!)} con precio de preventa ($${info.precioPreventa}) ` +
+           `y desde el estreno (${formatearFecha(info.fechaEstreno!)}) pasa al precio normal de cada función.`;
   }
 
   onArchivoSeleccionado(event: Event) {
@@ -70,6 +99,7 @@ export class AdminPeliculasComponent implements OnInit {
 
   cancelarEdicion() {
     this.editandoId.set(null);
+    this.desdePropuesta.set(false); // SPRINT
     this.form.reset({ formato: '2d', idioma: 'castellano', diasPreventa: 7 });
     this.archivoImagen.set(null);
   }

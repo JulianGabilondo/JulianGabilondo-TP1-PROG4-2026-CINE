@@ -11,7 +11,7 @@ export class ButacasService {
   private sessionId = crypto.randomUUID();
 
   private butacasSalaSignal = signal<Butaca[]>([]);
-  private vendidasSignal = signal<Set<number>>(new Set());     
+  private vendidasSignal = signal<Set<number>>(new Set());
   private misReservasSignal = signal<Set<number>>(new Set());
 
   butacasConEstado = computed<ButacaConEstado[]>(() => {
@@ -38,8 +38,20 @@ export class ButacasService {
   async iniciar(funcionId: number, salaId: number) {
     await this.cargarButacasDeSala(salaId);
     await this.cargarVendidas(funcionId);
+    // SPRINT: tiene que ir ANTES de cargar mis reservas, así las butacas reclamadas ya aparecen como mías
+    await this.reclamarButacasDeEspera(funcionId);
     await this.cargarMisReservas(funcionId);
     this.suscribirseRealtime(funcionId);
+  }
+
+  // SPRINT: si el usuario tiene el turno de la lista de espera, las butacas que el sistema
+  // le retuvo pasan a la sesión de este navegador. Si no tiene turno, la función de la base
+  // devuelve 0 y no hace nada (también si no hay sesión iniciada).
+  private async reclamarButacasDeEspera(funcionId: number) {
+    await this.supabaseService.client.rpc('reclamar_butacas_espera', {
+      p_funcion_id: funcionId,
+      p_session: this.sessionId
+    });
   }
 
   private async cargarButacasDeSala(salaId: number) {

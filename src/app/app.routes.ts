@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './core/guards/admin.guard';
-import { empleadoGuard } from './core/guards/empleado.guard';
 import { authGuard } from './core/guards/auth.guard';
+import { permisoGuard, panelAdminGuard } from './core/guards/permiso.guard';
 
 export const routes: Routes = [
   {
@@ -16,7 +15,6 @@ export const routes: Routes = [
     path: 'pelicula/:id',
     loadComponent: () => import('./features/peliculas/detalle/detalle-pelicula.component').then(c => c.DetallePeliculaComponent)
   },
-  // Sin authGuard a propósito: el cliente pidió que se pueda comprar de forma anónima.
   {
     path: 'compra/:funcionId',
     loadComponent: () => import('./features/compra/checkout/checkout.component').then(c => c.CheckoutComponent)
@@ -34,17 +32,22 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/perfil/perfil.component').then(c => c.PerfilComponent)
   },
+    // SPRINT: los clientes proponen películas (requiere sesión)
+  {
+    path: 'proponer',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/peliculas/proponer/proponer-pelicula.component').then(c => c.ProponerPeliculaComponent)
+  },
   {
     path: 'admin',
-    canActivate: [adminGuard],
+    canActivate: [panelAdminGuard],
     loadChildren: () => import('./features/admin/admin.routes').then(r => r.ADMIN_ROUTES)
   },
   {
     path: 'empleado',
-    canActivate: [empleadoGuard],
+    canActivate: [permisoGuard('validar_qr')],
     loadComponent: () => import('./features/empleado/validador-qr.component').then(c => c.ValidadorQrComponent)
   },
-  // El comodín siempre va al final: si va antes, se traga todas las rutas de abajo
   {
     path: '**',
     loadComponent: () => import('./shared/not-found/not-found.component').then(c => c.NotFoundComponent)

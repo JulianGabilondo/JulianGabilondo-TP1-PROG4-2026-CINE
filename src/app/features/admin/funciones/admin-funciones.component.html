@@ -63,6 +63,9 @@
       <th>Horario</th>
       <th>Precio base</th>
       <th>Precio VIP</th>
+      <th>En espera</th>
+      <th>Estado</th>
+      <th></th>
     </tr>
   </thead>
   <tbody>
@@ -72,11 +75,48 @@
         <td>{{ funcion.sala_nombre }}</td>
         <td>{{ funcion.fecha }}</td>
         <td>{{ funcion.hora_inicio }} — {{ funcion.hora_fin }}</td>
-        <td>${{ funcion.precio_base }}</td>
-        <td>${{ funcion.precio_vip }}</td>
+
+        <!-- SPRINT: en modo edición los precios se vuelven inputs dentro de la propia fila -->
+        @if (editandoPreciosId() === funcion.id) {
+          <td>
+            <input
+              type="number" min="0" aria-label="Precio base"
+              [value]="baseEditada()" (input)="baseEditada.set(valorDe($event))">
+          </td>
+          <td>
+            <input
+              type="number" min="0" aria-label="Precio VIP"
+              [value]="vipEditada()" (input)="vipEditada.set(valorDe($event))">
+          </td>
+        } @else {
+          <td>${{ funcion.precio_base }}</td>
+          <td>${{ funcion.precio_vip }}</td>
+        }
+
+        <td>{{ funcion.en_espera }}</td>
+        <td>{{ funcion.cancelada ? 'Cancelada' : 'Activa' }}</td>
+        <td>
+          @if (!funcion.cancelada) {
+            @if (editandoPreciosId() === funcion.id) {
+              <button class="boton-chico" [disabled]="guardandoPrecios()" (click)="guardarPrecios(funcion)">
+                {{ guardandoPrecios() ? 'Guardando...' : 'Guardar' }}
+              </button>
+              <button class="boton-secundario boton-chico" (click)="cancelarEdicionPrecios()">Cancelar</button>
+            } @else {
+              <button class="boton-secundario boton-chico" (click)="editarPrecios(funcion)">Editar precios</button>
+              <button
+                class="boton-secundario boton-chico"
+                [disabled]="cancelandoId() === funcion.id"
+                (click)="cancelarFuncion(funcion)"
+              >
+                {{ cancelandoId() === funcion.id ? 'Cancelando...' : 'Cancelar función' }}
+              </button>
+            }
+          }
+        </td>
       </tr>
     } @empty {
-      <tr><td colspan="6">No hay funciones programadas todavía.</td></tr>
+      <tr><td colspan="9">No hay funciones programadas todavía.</td></tr>
     }
   </tbody>
 </table>

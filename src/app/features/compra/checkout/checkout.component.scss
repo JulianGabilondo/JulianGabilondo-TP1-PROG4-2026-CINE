@@ -257,3 +257,33 @@
     position: static;
   }
 }
+
+// SPRINT: una butaca VIP elegida sigue verde (es tu selección) pero se distingue de una común:
+// borde dorado + estrella. No depende solo del color, así se nota también sin distinguir tonos.
+.butaca {
+  position: relative; // para ubicar la estrella sobre la butaca
+
+  &.mia-vip {
+    background: var(--color-verde-butaca);
+    border-color: var(--color-acento);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--color-acento);
+  }
+
+  &.mia-vip::after {
+    content: '★';
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--color-acento);
+  }
+}
+
+.aviso-vip-mapa {
+  margin-right: 1rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--color-acento);
+}

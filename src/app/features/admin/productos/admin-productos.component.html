@@ -28,43 +28,21 @@
       <button type="submit">Crear producto</button>
     </form>
   </section>
-
-  <section class="card-form">
-    <h2>Nuevo combo</h2>
-    <form [formGroup]="formCombo" (ngSubmit)="guardarCombo()" class="form-apilado">
-      <input type="text" formControlName="nombre" placeholder="Ej: Combo Pareja">
-      <input type="number" formControlName="precioFijo" placeholder="Precio fijo">
-      <button type="submit">Crear combo</button>
-    </form>
-  </section>
 </div>
 
-<div class="grid-listas-candy">
-  <section>
-    <h2>Productos cargados</h2>
-    <ul class="lista-simple">
-      @for (p of productos(); track p.id) {
-        <li>
-          <span>{{ p.nombre }}</span>
-          <span class="precio-lista">${{ p.precio }}</span>
-        </li>
-      } @empty {
-        <li class="vacio">Sin productos todavía.</li>
-      }
-    </ul>
-  </section>
+<!-- SPRINT: los combos ahora se administran en su propia pantalla -->
+<p class="ayuda">Los combos (entrada + productos a precio fijo) se crean en la sección <strong>Combos</strong>.</p>
 
-  <section>
-    <h2>Combos cargados</h2>
-    <ul class="lista-simple">
-      @for (c of combos(); track c.id) {
-        <li>
-          <span>{{ c.nombre }}</span>
-          <span class="precio-lista">${{ c.precio_fijo }}</span>
-        </li>
-      } @empty {
-        <li class="vacio">Sin combos todavía.</li>
-      }
-    </ul>
-  </section>
-</div>
+<section>
+  <h2>Productos cargados</h2>
+  <ul class="lista-simple">
+    @for (p of productos(); track p.id) {
+      <li>
+        <span>{{ p.nombre }}</span>
+        <span class="precio-lista">${{ p.precio }}</span>
+      </li>
+    } @empty {
+      <li class="vacio">Sin productos todavía.</li>
+    }
+  </ul>
+</section>

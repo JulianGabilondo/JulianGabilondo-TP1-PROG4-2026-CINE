@@ -1,6 +1,6 @@
 <h1>Usuarios</h1>
 <p class="ayuda">
-  Para dar de alta un empleado o un admin: la persona se registra normalmente y acá le cambiás el rol.
+  La persona se registra normalmente y acá le asignás el rol. El cambio se aplica la próxima vez que inicie sesión.
 </p>
 
 @if (mensaje()) {
@@ -22,14 +22,17 @@
       <tr>
         <td>{{ u.nombre }} {{ u.apellido }}</td>
         <td>
+          <!-- Deshabilitado en tu propia fila: evita que te quites el acceso por error -->
           <select
-            [value]="u.rol"
             [disabled]="u.id === authService.perfil()?.id"
             (change)="onCambioRol(u, $event)"
           >
-            <option value="cliente">Cliente</option>
-            <option value="empleado">Empleado</option>
-            <option value="admin">Admin</option>
+            @for (r of roles(); track r.id) {
+              <!-- Solo un admin puede asignar el rol admin (la base también lo exige) -->
+              @if (r.nombre !== 'admin' || authService.esAdmin()) {
+                <option [value]="r.nombre" [selected]="u.rol === r.nombre">{{ r.nombre }}</option>
+              }
+            }
           </select>
         </td>
       </tr>

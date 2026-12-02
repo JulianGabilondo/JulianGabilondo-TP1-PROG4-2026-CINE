@@ -1,0 +1,60 @@
+.card-rol {
+  background: var(--color-fondo-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  padding: 1.5rem;
+  max-width: 560px;
+  margin-bottom: 2.5rem;
+
+  h2 {
+    font-size: 1.1rem;
+  }
+}
+
+.lista-permisos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+// Checkbox + texto en fila (el estilo global de label los apila en columna)
+.permiso {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0;
+  color: var(--color-texto);
+  cursor: pointer;
+
+  input {
+    width: auto;
+    margin-top: 0.25rem;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+  }
+
+  small {
+    color: var(--color-texto-tenue);
+    font-size: 0.8rem;
+  }
+}
+
+.chip-permiso {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  margin: 0 0.3rem 0.3rem 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-chico);
+  color: var(--color-acento);
+}
+
+.etiqueta-sistema {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-texto-tenue);
+}

@@ -45,18 +45,6 @@ export class AdminCandyService {
     return { error: error?.message ?? null };
   }
 
-  async crearCombo(nombre: string, precioFijo: number): Promise<{ error: string | null }> {
-    const { error } = await this.supabaseService.client
-      .from('combos')
-      .insert({ nombre, precio_fijo: precioFijo });
-
-    if (!error) {
-      await this.registrarLog('crear_combo', { nombre, precio_fijo: precioFijo });
-    }
-
-    return { error: error?.message ?? null };
-  }
-
   private async registrarLog(accion: string, detalle: Record<string, unknown>) {
     const usuarioId = this.authService.perfil()?.id;
     if (!usuarioId) return;

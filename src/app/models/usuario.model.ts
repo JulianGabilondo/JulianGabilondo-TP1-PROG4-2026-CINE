@@ -1,4 +1,4 @@
-export type RolUsuario = 'cliente' | 'empleado' | 'admin';
+export type RolUsuario = string;
 
 // Refleja la tabla `perfiles` de Supabase (no incluye la parte de auth.users)
 export interface Perfil {

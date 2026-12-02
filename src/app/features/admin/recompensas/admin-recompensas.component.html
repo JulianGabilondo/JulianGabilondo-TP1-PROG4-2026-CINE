@@ -1,0 +1,44 @@
+<h1>Recompensas por puntos</h1>
+<p class="ayuda">
+  Los usuarios registrados ganan 1 punto por cada peso que pagan, y los canjean por entradas gratis
+  (butacas comunes) o por productos del candy bar. Acá definís cuánto cuesta cada recompensa.
+</p>
+
+@if (error()) { <p class="error-form">{{ error() }}</p> }
+@if (exito()) { <p class="exito-form">{{ exito() }}</p> }
+
+<h2>Entrada gratis</h2>
+<div class="form-admin">
+  <label>
+    Puntos por entrada (vacío = deshabilitado)
+    <input #inputEntrada type="number" min="1" [value]="costoEntrada() ?? ''">
+  </label>
+  <div class="acciones-form">
+    <button type="button" (click)="guardarCostoEntrada(inputEntrada.value)">Guardar</button>
+  </div>
+</div>
+
+<h2>Productos del candy bar</h2>
+<p class="ayuda">Dejá el campo vacío para que un producto no se pueda canjear por puntos.</p>
+
+<table class="tabla-admin">
+  <thead>
+    <tr><th>Producto</th><th>Precio</th><th>Puntos para canjear</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (producto of productos(); track producto.id) {
+      <tr>
+        <td>{{ producto.nombre }}</td>
+        <td>${{ producto.precio }}</td>
+        <td>
+          <input #inputPuntos type="number" min="1" [value]="producto.puntos_canje ?? ''">
+        </td>
+        <td>
+          <button class="boton-chico" (click)="guardarPuntosProducto(producto, inputPuntos.value)">Guardar</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="4">Todavía no hay productos cargados.</td></tr>
+    }
+  </tbody>
+</table>

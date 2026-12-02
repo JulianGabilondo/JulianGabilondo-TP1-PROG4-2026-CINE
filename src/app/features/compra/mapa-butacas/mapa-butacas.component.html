@@ -2,7 +2,7 @@
   <span class="item"><span class="chip libre"></span> Libre</span>
   <span class="item"><span class="chip mia"></span> Tu selección</span>
   <span class="item"><span class="chip reservada"></span> Ocupada</span>
-  <span class="item"><span class="chip vip"></span> VIP</span>
+  <span class="item"><span class="chip vip"></span> VIP (precio mayor)</span>
   <span class="item"><span class="chip accesible"></span> Accesible</span>
 </div>
 
@@ -21,8 +21,10 @@
           [class.reservada]="butaca.estado === 'reservada' || butaca.estado === 'vendida'"
           [class.vip]="butaca.tipo === 'vip' && butaca.estado !== 'mia'"
           [class.accesible]="butaca.tipo === 'accesible' && butaca.estado !== 'mia'"
+          [class.mia-vip]="butaca.tipo === 'vip' && butaca.estado === 'mia'"
           [disabled]="butaca.estado === 'reservada' || butaca.estado === 'vendida'"
-          [title]="butaca.fila + butaca.numero"
+          [title]="descripcionButaca(butaca)"
+          [attr.aria-label]="descripcionButaca(butaca)"
           (click)="onClickButaca(butaca)"
         >
           {{ butaca.numero }}
@@ -33,5 +35,11 @@
 </div>
 
 <div class="resumen-seleccion">
+  <!-- SPRINT: aviso visible de que la selección incluye butacas VIP -->
+  @if (cantidadVipSeleccionadas() > 0) {
+    <span class="aviso-vip-mapa">
+      ★ {{ cantidadVipSeleccionadas() }} {{ cantidadVipSeleccionadas() === 1 ? 'butaca VIP' : 'butacas VIP' }} (${{ precioVip() }} c/u)
+    </span>
+  }
   <strong>Total: ${{ totalSeleccion() }}</strong>
 </div>

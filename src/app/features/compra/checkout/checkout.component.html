@@ -12,6 +12,14 @@
           </p>
         }
 
+        @if (enPreventa()) {
+          <p class="aviso-preventa">
+            <strong>Precio de preventa:</strong> las butacas comunes cuestan ${{ precioBaseActual() }}
+            (valor normal: ${{ func.precio_base }}). La preventa termina el
+            {{ formatearFecha(preventa()!.fechaEstreno!) }}, con el estreno.
+          </p>
+        }
+
         @if (bloqueadoPorEdad()) {
           <p class="aviso-bloqueo">
             No podés comprar entradas para esta función según la fecha de nacimiento de tu perfil.
@@ -19,12 +27,54 @@
         }
       </header>
 
+      @if (combosDisponibles().length > 0) {
+        <section class="seccion seccion-combos">
+          <h2>Combos</h2>
+          <p class="ayuda-seccion">
+            Entrada + candy a precio fijo, y se retira todo con el mismo QR. Cada combo cubre butacas
+            comunes (no VIP): elegí tus butacas en el mapa y sumá el combo.
+          </p>
+
+          <div class="grid-combos">
+            @for (combo of combosDisponibles(); track combo.id) {
+              <article class="combo" [class.combo-destacado]="combo.destacado">
+                @if (combo.destacado) {
+                  <span class="combo-etiqueta">Destacado</span>
+                }
+                <h3>{{ combo.nombre }}</h3>
+                <p class="combo-incluye">
+                  {{ combo.cantidad_entradas }} {{ combo.cantidad_entradas === 1 ? 'entrada' : 'entradas' }}
+                  @for (item of combo.items; track item.producto_id) {
+                    + {{ item.cantidad }}× {{ item.nombre }}
+                  }
+                </p>
+                <p class="combo-precio">
+                  ${{ combo.precio_fijo }}
+                  @if (ahorroCombo(combo) > 0) {
+                    <span class="combo-ahorro">Ahorrás ${{ ahorroCombo(combo) }}</span>
+                  }
+                </p>
+                <div class="combo-stepper">
+                  <button type="button" class="boton-quitar" (click)="cambiarCombo(combo, -1)" aria-label="Quitar uno">−</button>
+                  <span>{{ combosElegidos()[combo.id] ?? 0 }}</span>
+                  <button type="button" class="boton-quitar" (click)="cambiarCombo(combo, 1)" aria-label="Sumar uno">+</button>
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (errorCombo()) {
+            <p class="error">{{ errorCombo() }}</p>
+          }
+        </section>
+      }
+
       <section class="seccion">
         <h2>Elegí tus butacas</h2>
         <app-mapa-butacas
           [funcionId]="func.id"
           [salaId]="salaId()"
-          [precioBase]="func.precio_base"
+          [precioBase]="precioBaseActual()"
           [precioVip]="func.precio_vip"
           (seleccionCambio)="onSeleccionButacasCambio($event)"
         />
@@ -39,6 +89,9 @@
             <button class="item-candy" (click)="agregarCandy(producto)" type="button">
               <span class="nombre-candy">{{ producto.nombre }}</span>
               <span class="precio-candy">${{ producto.precio }}</span>
+              @if (producto.puntos_canje && authService.estaLogueado()) {
+                <span class="ayuda-seccion">o {{ producto.puntos_canje }} pts</span>
+              }
             </button>
           }
         </div>
@@ -52,6 +105,15 @@
                   ${{ item.precio * item.cantidad }}
                   <button class="boton-quitar" (click)="quitarCandy(item.producto_id)" type="button">Quitar</button>
                 </span>
+
+                @if (item.puntos_canje && authService.estaLogueado()) {
+                  <span class="canje-linea">
+                    Pagar con puntos ({{ item.puntos_canje }} pts c/u):
+                    <button type="button" class="boton-quitar" (click)="cambiarCandyConPuntos(item, -1)">−</button>
+                    {{ candyConPuntos()[item.producto_id] ?? 0 }}
+                    <button type="button" class="boton-quitar" (click)="cambiarCandyConPuntos(item, 1)">+</button>
+                  </span>
+                }
               </li>
             }
           </ul>
@@ -100,19 +162,66 @@
           <p class="cupon-activo">Cupón aplicado: −{{ cuponAplicado()!.porcentaje }}%</p>
         }
       </section>
+
+      @if (authService.estaLogueado() && puntosDisponibles() > 0) {
+        <section class="seccion">
+          <h2>Canjear puntos</h2>
+          <p class="ayuda-seccion">
+            Tenés {{ puntosDisponibles() }} puntos
+            @if (puntosGastados() > 0) { (te quedan {{ puntosRestantes() }} después de este canje) }.
+          </p>
+
+          @if (costoEntradaPuntos() !== null) {
+            <div class="canje-entradas">
+              <span>
+                Entradas gratis ({{ costoEntradaPuntos() }} pts c/u, butacas comunes):
+              </span>
+              <button type="button" class="boton-quitar" (click)="cambiarEntradasConPuntos(-1)">−</button>
+              {{ entradasConPuntos() }}
+              <button type="button" class="boton-quitar" (click)="cambiarEntradasConPuntos(1)">+</button>
+            </div>
+            @if (butacasComunesSeleccionadas() === 0) {
+              <p class="ayuda-seccion">Elegí butacas comunes en el mapa para poder canjearlas.</p>
+            }
+          }
+
+          <p class="ayuda-seccion">
+            Los productos del candy bar que se pueden canjear tienen su opción en el carrito de arriba.
+          </p>
+        </section>
+      }
     </div>
 
     <aside class="resumen-lateral">
       <h2>Resumen</h2>
 
+      <!-- SPRINT: entradas comunes y VIP en líneas separadas -->
       <div class="linea">
-        <span>Entradas</span>
-        <span>${{ totalButacas() }}</span>
+        <span>Entradas comunes{{ enPreventa() ? ' (preventa)' : '' }}</span>
+        <span>${{ totalComunes() }}</span>
       </div>
+      @if (butacasVipSeleccionadas().length > 0) {
+        <div class="linea linea-vip">
+          <span>★ Entradas VIP ({{ butacasVipSeleccionadas().length }})</span>
+          <span>${{ totalVip() }}</span>
+        </div>
+      }
+      @if (totalCombos() > 0) {
+        <div class="linea">
+          <span>Combos</span>
+          <span>${{ totalCombos() }}</span>
+        </div>
+      }
       @if (totalCandy() > 0) {
         <div class="linea">
           <span>Candy bar</span>
           <span>${{ totalCandy() }}</span>
+        </div>
+      }
+      @if (valorCanjeado() > 0) {
+        <div class="linea descuento">
+          <span>Canjeado con puntos ({{ puntosGastados() }} pts)</span>
+          <span>−${{ valorCanjeado() }}</span>
         </div>
       }
       @if (cuponAplicado()) {
@@ -133,13 +242,29 @@
         <strong>${{ totalFinal() }}</strong>
       </div>
 
+      <!-- SPRINT: aviso claro de que la selección incluye VIP, con confirmación obligatoria -->
+      @if (requiereConfirmarVip()) {
+        <div class="aviso-vip">
+          <strong>★ Tu selección incluye butacas VIP</strong>
+          <p>
+            {{ etiquetasVip() }}: {{ butacasVipSeleccionadas().length }} × ${{ func.precio_vip }}
+            = ${{ totalVip() }}. Las butacas VIP tienen un precio mayor y no se pagan con puntos ni
+            entran en los combos.
+          </p>
+          <label>
+            <input type="checkbox" [(ngModel)]="confirmoVip">
+            Entiendo que estoy comprando butacas VIP
+          </label>
+        </div>
+      }
+
       @if (errorCompra()) {
         <p class="error">{{ errorCompra() }}</p>
       }
 
       <button
         class="boton-confirmar"
-        [disabled]="procesando() || butacasSeleccionadas().length === 0 || bloqueadoPorEdad()"
+        [disabled]="procesando() || butacasSeleccionadas().length === 0 || bloqueadoPorEdad() || (requiereConfirmarVip() && !confirmoVip())"
         (click)="confirmarCompra()"
       >
         {{ procesando() ? 'Procesando...' : 'Confirmar compra' }}
@@ -147,9 +272,13 @@
 
       @if (butacasSeleccionadas().length === 0) {
         <p class="ayuda-resumen">Elegí al menos una butaca para continuar.</p>
+      } @else if (requiereConfirmarVip() && !confirmoVip()) {
+        <p class="ayuda-resumen">Tildá la confirmación de butacas VIP para continuar.</p>
       }
     </aside>
   </div>
+} @else if (errorCompra()) {
+  <p class="error">{{ errorCompra() }}</p>
 } @else {
   <p class="cargando">Cargando función...</p>
 }

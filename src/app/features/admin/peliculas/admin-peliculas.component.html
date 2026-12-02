@@ -1,5 +1,9 @@
 <h1>Administrar películas</h1>
 
+@if (desdePropuesta()) {
+  <p class="ayuda">Creando una película a partir de una propuesta de un cliente. Completá imagen, duración y fecha de estreno.</p>
+}
+
 <form [formGroup]="form" (ngSubmit)="guardar()" class="form-admin">
   <label class="campo-ancho">
     Título
@@ -65,6 +69,10 @@
     Días de preventa antes del estreno
     <input type="number" formControlName="diasPreventa">
   </label>
+
+    @if (resumenPreventa(); as resumen) {
+    <p class="ayuda campo-ancho">{{ resumen }}</p>
+  }
 
   <label class="campo-ancho">
     Géneros (separados por coma)

@@ -4,11 +4,41 @@
 
     <nav>
       <a routerLink="/admin" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Resumen</a>
-      <a routerLink="/admin/peliculas" routerLinkActive="activo">Películas</a>
-      <a routerLink="/admin/funciones" routerLinkActive="activo">Funciones</a>
-      <a routerLink="/admin/productos" routerLinkActive="activo">Candy bar</a>
-      <a routerLink="/admin/usuarios" routerLinkActive="activo">Usuarios</a>
-      <a routerLink="/admin/reportes" routerLinkActive="activo">Reportes</a>
+
+      @if (authService.tienePermiso('peliculas')) {
+        <a routerLink="/admin/peliculas" routerLinkActive="activo">Películas</a>
+      }
+      @if (authService.tienePermiso('funciones')) {
+        <a routerLink="/admin/funciones" routerLinkActive="activo">Funciones</a>
+      }
+      @if (authService.tienePermiso('productos')) {
+        <a routerLink="/admin/productos" routerLinkActive="activo">Candy bar</a>
+      }
+            <!-- SPRINT: cupones -->
+      @if (authService.tienePermiso('productos')) {
+        <a routerLink="/admin/cupones" routerLinkActive="activo">Cupones</a>
+      }
+        <!-- SPRINT: recompensas por puntos -->
+      @if (authService.tienePermiso('productos')) {
+        <a routerLink="/admin/recompensas" routerLinkActive="activo">Recompensas</a>
+      }
+            <!-- SPRINT: combos -->
+      @if (authService.tienePermiso('productos')) {
+        <a routerLink="/admin/combos" routerLinkActive="activo">Combos</a>
+      }
+      @if (authService.tienePermiso('reportes')) {
+        <a routerLink="/admin/reportes" routerLinkActive="activo">Reportes</a>
+      }
+      @if (authService.tienePermiso('usuarios')) {
+        <a routerLink="/admin/usuarios" routerLinkActive="activo">Usuarios</a>
+      }
+      @if (authService.tienePermiso('roles')) {
+        <a routerLink="/admin/roles" routerLinkActive="activo">Roles</a>
+      }
+            <!-- SPRINT: propuestas -->
+      @if (authService.tienePermiso('propuestas')) {
+        <a routerLink="/admin/propuestas" routerLinkActive="activo">Propuestas</a>
+      }
     </nav>
   </aside>
 

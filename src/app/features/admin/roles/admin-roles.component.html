@@ -1,0 +1,87 @@
+<h1>Roles</h1>
+<p class="ayuda">
+  Un rol define a qué secciones del panel puede entrar quien lo tenga. Después se asigna a cada usuario desde la sección Usuarios.
+</p>
+
+<section class="card-rol">
+  <h2>{{ editandoId() ? 'Editar rol' : 'Nuevo rol' }}</h2>
+
+  <label>
+    Nombre
+    <!-- El nombre no se puede cambiar una vez creado: los usuarios apuntan a él -->
+    <input type="text" [ngModel]="nombre()" (ngModelChange)="nombre.set($event)" [disabled]="editandoId() !== null" placeholder="Ej: Analista de reportes">
+  </label>
+
+  <label>
+    Descripción (opcional)
+    <input type="text" [ngModel]="descripcion()" (ngModelChange)="descripcion.set($event)">
+  </label>
+
+  <div class="lista-permisos">
+    @for (p of permisosDisponibles; track p.clave) {
+      <label class="permiso">
+        <input type="checkbox" [checked]="seleccionados().has(p.clave)" (change)="alternarPermiso(p.clave)">
+        <span>
+          <strong>{{ p.etiqueta }}</strong>
+          <small>{{ p.descripcion }}</small>
+        </span>
+      </label>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error-form">{{ error() }}</p>
+  }
+  @if (mensaje()) {
+    <p class="exito-form">{{ mensaje() }}</p>
+  }
+
+  <div class="acciones-form">
+    <button (click)="guardar()" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando...' : (editandoId() ? 'Actualizar rol' : 'Crear rol') }}
+    </button>
+    @if (editandoId()) {
+      <button class="boton-secundario" (click)="limpiar()">Cancelar</button>
+    }
+  </div>
+</section>
+
+<h2>Roles existentes</h2>
+<table class="tabla-admin">
+  <thead>
+    <tr>
+      <th>Rol</th>
+      <th>Permisos</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (rol of roles(); track rol.id) {
+      <tr>
+        <td>
+          {{ rol.nombre }}
+          @if (rol.es_sistema) {
+            <span class="etiqueta-sistema">del sistema</span>
+          }
+        </td>
+        <td>
+          @if (rol.nombre === 'admin') {
+            Acceso total
+          } @else {
+            @for (permiso of rol.permisos; track permiso) {
+              <span class="chip-permiso">{{ etiquetaDe(permiso) }}</span>
+            } @empty {
+              Sin permisos de administración
+            }
+          }
+        </td>
+        <td>
+          @if (!rol.es_sistema) {
+            <button class="boton-secundario boton-chico" (click)="editar(rol)">Editar</button>
+            <button class="boton-secundario boton-chico" (click)="eliminar(rol)">Eliminar</button>
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

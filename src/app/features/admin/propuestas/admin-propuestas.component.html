@@ -1,0 +1,29 @@
+<h1>Propuestas de películas</h1>
+
+@if (mensaje()) { <p class="exito-form">{{ mensaje() }}</p> }
+@if (error()) { <p class="error-form">{{ error() }}</p> }
+
+<table class="tabla-admin">
+  <thead>
+    <tr><th>Título</th><th>Descripción</th><th>Por qué</th><th>Cliente</th><th>Estado</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (p of propuestas(); track p.id) {
+      <tr>
+        <td>{{ p.titulo }}</td>
+        <td>{{ p.descripcion }}</td>
+        <td>{{ p.motivo }}</td>
+        <td>{{ p.autor_nombre }}</td>
+        <td>{{ p.estado }}</td>
+        <td>
+          @if (p.estado === 'pendiente') {
+            <button class="boton-chico" (click)="aceptar(p)">Aceptar</button>
+            <button class="boton-secundario boton-chico" (click)="rechazar(p)">Rechazar</button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6">Todavía no hay propuestas.</td></tr>
+    }
+  </tbody>
+</table>

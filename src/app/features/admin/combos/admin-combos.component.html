@@ -1,0 +1,100 @@
+<h1>Combos</h1>
+<p class="ayuda">
+  Un combo junta una o más entradas con productos del candy bar a un <strong>precio fijo</strong>.
+  Las entradas del combo cubren butacas comunes (no VIP). Los combos destacados aparecen primero y
+  resaltados en la página de compra.
+</p>
+
+@if (error()) { <p class="error-form">{{ error() }}</p> }
+@if (exito()) { <p class="exito-form">{{ exito() }}</p> }
+
+<form [formGroup]="form" (ngSubmit)="crear()" class="form-admin">
+  <label class="campo-ancho">
+    Nombre
+    <input type="text" formControlName="nombre" placeholder="Ej: Combo Pareja">
+  </label>
+
+  <label>
+    Precio fijo ($)
+    <input type="number" formControlName="precioFijo" min="0">
+  </label>
+
+  <label>
+    Entradas incluidas
+    <input type="number" formControlName="cantidadEntradas" min="1">
+  </label>
+
+  <label class="campo-ancho">
+    <input type="checkbox" formControlName="destacado">
+    Destacado en la página de compra
+  </label>
+
+  <div class="campo-ancho">
+    <strong>Productos incluidos</strong>
+    <div class="form-en-linea">
+      <select formControlName="productoId">
+        <option [ngValue]="null">Elegí un producto</option>
+        @for (p of productos(); track p.id) {
+          <option [ngValue]="p.id">{{ p.nombre }} (${{ p.precio }})</option>
+        }
+      </select>
+      <input type="number" formControlName="cantidadProducto" min="1" aria-label="Cantidad">
+      <button type="button" class="boton-secundario" (click)="agregarItem()">Sumar</button>
+    </div>
+
+    @if (itemsNuevoCombo().length > 0) {
+      <ul class="lista-simple">
+        @for (item of itemsNuevoCombo(); track item.producto_id) {
+          <li>
+            <span>{{ item.cantidad }}× {{ item.nombre }}</span>
+            <button type="button" class="boton-secundario boton-chico" (click)="quitarItem(item.producto_id)">Quitar</button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="ayuda">Todavía no sumaste productos.</p>
+    }
+  </div>
+
+  <div class="acciones-form">
+    <button type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Creando...' : 'Crear combo' }}
+    </button>
+  </div>
+</form>
+
+<h2>Combos cargados</h2>
+
+<table class="tabla-admin">
+  <thead>
+    <tr><th>Combo</th><th>Incluye</th><th>Precio</th><th>Destacado</th><th>Estado</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (combo of combos(); track combo.id) {
+      <tr>
+        <td>{{ combo.nombre }}</td>
+        <td>
+          @if (combo.items.length > 0) {
+            {{ incluye(combo) }}
+          } @else {
+            <em>Sin productos (combo viejo: no se vende)</em>
+          }
+        </td>
+        <td>${{ combo.precio_fijo }}</td>
+        <td>
+          <button class="boton-secundario boton-chico" (click)="alternarDestacado(combo)">
+            {{ combo.destacado ? 'Sí — quitar' : 'No — destacar' }}
+          </button>
+        </td>
+        <td>{{ combo.activo ? 'Activo' : 'Inactivo' }}</td>
+        <td>
+          <button class="boton-secundario boton-chico" (click)="alternarActivo(combo)">
+            {{ combo.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6">Todavía no hay combos cargados.</td></tr>
+    }
+  </tbody>
+</table>

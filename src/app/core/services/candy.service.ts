@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { CandyProducto, Combo } from '../../models/candy.model';
+import { CandyProducto, Combo, SELECT_COMBO, mapearCombo } from '../../models/candy.model';
 
 @Injectable({
   providedIn: 'root'
@@ -17,12 +17,18 @@ export class CandyService {
     return error ? [] : (data as CandyProducto[]);
   }
 
+  // SPRINT: combos activos CON su contenido, los destacados primero.
+  // Un combo sin productos (los que se cargaban antes) no se ofrece.
   async obtenerCombos(): Promise<Combo[]> {
     const { data, error } = await this.supabaseService.client
       .from('combos')
-      .select('*')
-      .eq('activo', true);
+      .select(SELECT_COMBO)
+      .eq('activo', true)
+      .order('destacado', { ascending: false })
+      .order('nombre', { ascending: true });
 
-    return error ? [] : (data as Combo[]);
+    if (error || !data) return [];
+
+    return (data as any[]).map(mapearCombo).filter(c => c.items.length > 0);
   }
 }

@@ -32,6 +32,19 @@
       >
         Mis puntos
       </button>
+      <!-- SPRINT: listas de espera y avisos -->
+      <button
+        [class.activo]="pestanaActiva() === 'espera'"
+        (click)="cambiarPestana('espera')"
+      >
+        Listas de espera
+      </button>
+      <button
+        [class.activo]="pestanaActiva() === 'avisos'"
+        (click)="cambiarPestana('avisos')"
+      >
+        Avisos
+      </button>
     </nav>
 
     @if (pestanaActiva() === 'entradas') {
@@ -42,10 +55,19 @@
             <div class="info-entrada">
               <h3>{{ entrada.peliculaTitulo }}</h3>
               <p>{{ entrada.fecha }} — {{ entrada.horaInicio }}</p>
-              <p>Butacas: {{ entrada.butacas.join(', ') }}</p>
+              <!-- SPRINT: en una función cancelada las butacas ya se liberaron, no hay nada para mostrar -->
+              @if (entrada.butacas.length > 0) {
+                <p>Butacas: {{ entrada.butacas.join(', ') }}</p>
+              }
               <p>Total: ${{ entrada.total }}</p>
 
-              @if (entrada.qr_validado) {
+              @if (entrada.funcionCancelada) {
+                <!-- SPRINT: el cine canceló la función: ya se acreditó, se ofrece reubicarse -->
+                <span class="badge no-cancelable">Función cancelada — el importe se acreditó</span>
+                <a [routerLink]="['/pelicula', entrada.peliculaId]" class="boton-secundario boton-chico">
+                  Reubicarme en otra función
+                </a>
+              } @else if (entrada.qr_validado) {
                 <span class="badge validada">Usada</span>
               } @else if (puedeCancelarse(entrada)) {
                 <button
@@ -89,15 +111,66 @@
       <section class="lista-canjes">
         <p class="resumen-puntos">Tenés <strong>{{ perfil.puntos_acumulados }}</strong> puntos disponibles.</p>
 
-        @for (canje of misCanjes(); track canje.id) {
+         @for (canje of misCanjes(); track canje.id) {
           <article class="canje">
             <span class="descripcion-canje">
-              {{ canje.productoNombre ? canje.productoNombre : 'Entrada gratis' }}
+              {{ canje.descripcion }}
+              @if (canje.reembolsado) { <em>(reembolsado)</em> }
             </span>
             <span class="puntos-canje">−{{ canje.puntosUsados }} pts</span>
           </article>
         } @empty {
           <p class="sin-datos">Todavía no canjeaste puntos por nada.</p>
+        }
+      </section>
+    }
+
+    <!-- SPRINT: listas de espera en las que estoy anotado, con mi posición -->
+    @if (pestanaActiva() === 'espera') {
+      <section class="lista-canjes">
+        @for (item of listaEsperaService.misListas(); track item.funcionId) {
+          <article class="canje">
+            <span class="descripcion-canje">
+              <strong>{{ item.peliculaTitulo }}</strong> — {{ item.fecha }} {{ item.horaInicio }}<br>
+              @if (item.estado === 'notificado') {
+                ¡Es tu turno! Comprá antes de que venza.
+              } @else {
+                Posición {{ item.posicion }} en la lista
+              }
+            </span>
+            @if (item.estado === 'notificado') {
+              <a [routerLink]="['/compra', item.funcionId]" class="boton-secundario boton-chico">Comprar ahora</a>
+            }
+            <button class="boton-secundario boton-chico" (click)="salirDeLista(item)">Salir</button>
+          </article>
+        } @empty {
+          <p class="sin-datos">No estás en ninguna lista de espera.</p>
+        }
+      </section>
+    }
+
+    <!-- SPRINT: avisos (turno de lista de espera, función cancelada, etc.) -->
+    @if (pestanaActiva() === 'avisos') {
+      <section class="lista-canjes">
+        @if (notificacionesService.permisoPush() === 'default') {
+          <button class="boton-secundario" (click)="activarNotificaciones()">
+            Activar notificaciones del navegador
+          </button>
+        } @else if (notificacionesService.permisoPush() === 'denied') {
+          <p class="ayuda">Bloqueaste las notificaciones del navegador; igual vas a ver los avisos acá.</p>
+        }
+
+        @for (n of notificacionesService.lista(); track n.id) {
+          <article class="canje">
+            <span class="descripcion-canje">
+              <strong>{{ n.titulo }}</strong><br>{{ n.mensaje }}
+            </span>
+            @if (accionDeAviso(n); as accion) {
+              <a [routerLink]="accion.ruta" class="boton-secundario boton-chico">{{ accion.texto }}</a>
+            }
+          </article>
+        } @empty {
+          <p class="sin-datos">No tenés avisos.</p>
         }
       </section>
     }

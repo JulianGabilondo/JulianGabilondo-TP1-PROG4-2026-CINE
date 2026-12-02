@@ -1,31 +1,47 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { Perfil, RegistroData } from '../../models/usuario.model';
+import { Permiso, PERMISOS_ADMIN } from '../../models/permiso.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  // Signal writable con el perfil del usuario logueado (null = no hay sesión)
   private perfilSignal = signal<Perfil | null>(null);
+  // SPRINT: permisos del rol del usuario (el admin los tiene todos de forma implícita)
+  private permisosSignal = signal<Set<string>>(new Set());
 
-  // Signals de solo lectura derivadas, para que los componentes
-  // no puedan modificar el estado directamente
   perfil = this.perfilSignal.asReadonly();
   estaLogueado = computed(() => this.perfilSignal() !== null);
   esAdmin = computed(() => this.perfilSignal()?.rol === 'admin');
-  esEmpleado = computed(() => {
-    const rol = this.perfilSignal()?.rol;
-    return rol === 'empleado' || rol === 'admin'; // admin puede hacer todo lo que hace un empleado
-  });
+
+  // true si es admin o su rol incluye al menos un permiso del panel de administración
+  tieneAccesoAdmin = computed(
+    () => this.esAdmin() || PERMISOS_ADMIN.some(p => this.permisosSignal().has(p))
+  );
+
+  // Ahora "empleado" significa "puede validar QR", sea cual sea el nombre de su rol
+  esEmpleado = computed(() => this.tienePermiso('validar_qr'));
+
+  // SPRINT: vuelve a leer el perfil (por ejemplo, cuando cambió el crédito desde la base)
+  async recargarPerfil() {
+    const id = this.perfilSignal()?.id;
+    if (id) await this.cargarPerfil(id);
+  }
+
+  // Se resuelve cuando termina el intento de restaurar la sesión al cargar la app.
+  // Los guards la esperan para no decidir con el perfil todavía vacío.
+  sesionLista: Promise<void>;
 
   constructor(private supabaseService: SupabaseService) {
-    this.restaurarSesion();
+    this.sesionLista = this.restaurarSesion();
     this.escucharCambiosDeSesion();
   }
 
-  // Al recargar la página, Supabase ya tiene la sesión guardada en localStorage;
-  // acá la recuperamos y cargamos el perfil asociado
+  tienePermiso(permiso: Permiso): boolean {
+    return this.esAdmin() || this.permisosSignal().has(permiso);
+  }
+
   private async restaurarSesion() {
     const { data } = await this.supabaseService.client.auth.getSession();
     if (data.session?.user) {
@@ -33,14 +49,17 @@ export class AuthService {
     }
   }
 
-  // Reacciona a login/logout que pasen en otra pestaña o por expiración de sesión
   private escucharCambiosDeSesion() {
-    this.supabaseService.client.auth.onAuthStateChange(async (_event, session) => {
-      if (session?.user) {
-        await this.cargarPerfil(session.user.id);
-      } else {
-        this.perfilSignal.set(null);
-      }
+    this.supabaseService.client.auth.onAuthStateChange((_event, session) => {
+      // setTimeout: llamar a Supabase dentro de este callback puede trabar la librería
+      setTimeout(async () => {
+        if (session?.user) {
+          await this.cargarPerfil(session.user.id);
+        } else {
+          this.perfilSignal.set(null);
+          this.permisosSignal.set(new Set());
+        }
+      }, 0);
     });
   }
 
@@ -51,38 +70,52 @@ export class AuthService {
       .eq('id', userId)
       .single();
 
-    if (!error && data) {
-      this.perfilSignal.set(data as Perfil);
-    }
+    if (error || !data) return;
+
+    this.perfilSignal.set(data as Perfil);
+    await this.cargarPermisos((data as Perfil).rol);
   }
 
-async registrarse(datos: RegistroData): Promise<{ error: string | null }> {
-  const { data, error } = await this.supabaseService.client.auth.signUp({
-    email: datos.email,
-    password: datos.password,
-    options: {
-      data: {
-        nombre: datos.nombre,
-        apellido: datos.apellido,
-        fecha_nacimiento: datos.fecha_nacimiento,
-        tipo_sangre: datos.tipo_sangre ?? null,
-        color_ojos: datos.color_ojos ?? null,
-        dias_vacaciones: datos.dias_vacaciones ?? null,
-        
+  private async cargarPermisos(nombreRol: string) {
+    if (nombreRol === 'admin') {
+      this.permisosSignal.set(new Set());
+      return;
+    }
+
+    const { data } = await this.supabaseService.client
+      .from('rol_permisos')
+      .select('permiso, roles!inner(nombre)')
+      .eq('roles.nombre', nombreRol);
+
+    this.permisosSignal.set(new Set((data ?? []).map((r: any) => r.permiso)));
+  }
+
+  async registrarse(datos: RegistroData): Promise<{ error: string | null }> {
+    const { data, error } = await this.supabaseService.client.auth.signUp({
+      email: datos.email,
+      password: datos.password,
+      options: {
+        data: {
+          nombre: datos.nombre,
+          apellido: datos.apellido,
+          fecha_nacimiento: datos.fecha_nacimiento,
+          tipo_sangre: datos.tipo_sangre ?? null,
+          color_ojos: datos.color_ojos ?? null,
+          dias_vacaciones: datos.dias_vacaciones ?? null
+        }
       }
+    });
+
+    if (error || !data.user) {
+      return { error: error?.message ?? 'No se pudo crear el usuario' };
     }
-  });
 
-  if (error || !data.user) {
-    return { error: error?.message ?? 'No se pudo crear el usuario' };
+    if (data.session) {
+      await this.cargarPerfil(data.user.id);
+    }
+
+    return { error: null };
   }
-
-  if (data.session) {
-    await this.cargarPerfil(data.user.id);
-  }
-
-  return { error: null };
-}
 
   async login(email: string, password: string): Promise<{ error: string | null }> {
     const { data, error } = await this.supabaseService.client.auth.signInWithPassword({
@@ -101,5 +134,6 @@ async registrarse(datos: RegistroData): Promise<{ error: string | null }> {
   async logout() {
     await this.supabaseService.client.auth.signOut();
     this.perfilSignal.set(null);
+    this.permisosSignal.set(new Set());
   }
 }

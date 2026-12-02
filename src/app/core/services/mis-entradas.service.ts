@@ -15,6 +15,7 @@ export interface EntradaUsuario {
   horaInicio: string;
   butacas: string[];
   fechaHoraFuncion: Date; // combinado, para calcular las 2hs de margen de cancelación
+  funcionCancelada: boolean; // SPRINT: el cine canceló la función (distinto de cancelarla uno mismo)
 }
 
 const HORAS_LIMITE_CANCELACION = 2;
@@ -32,11 +33,12 @@ export class MisEntradasService {
     const usuarioId = this.authService.perfil()?.id;
     if (!usuarioId) return [];
 
+    // SPRINT: se pide también funciones.cancelada
     const { data, error } = await this.supabaseService.client
       .from('entradas')
       .select(`
         id, total, cancelada, qr_validado, created_at,
-        funciones ( fecha, hora_inicio, peliculas ( id, titulo, imagen_url ) ),
+        funciones ( fecha, hora_inicio, cancelada, peliculas ( id, titulo, imagen_url ) ),
         entrada_butacas ( butacas ( fila, numero ) )
       `)
       .eq('usuario_id', usuarioId)
@@ -60,15 +62,17 @@ export class MisEntradasService {
         fecha: funcion.fecha,
         horaInicio: funcion.hora_inicio,
         butacas: (e.entrada_butacas ?? []).map((eb: any) => `${eb.butacas.fila}${eb.butacas.numero}`),
-        fechaHoraFuncion
+        fechaHoraFuncion,
+        funcionCancelada: funcion.cancelada ?? false // SPRINT
       };
     });
   }
 
   // Se puede cancelar si faltan más de 2 horas para la función, no está cancelada,
-  // y no fue validada todavía (no tiene sentido cancelar una entrada ya usada)
+  // y no fue validada todavía (no tiene sentido cancelar una entrada ya usada).
+  // SPRINT: si el cine canceló la función, tampoco hay nada para cancelar (ya se acreditó solo).
   puedeCancelarse(entrada: EntradaUsuario): boolean {
-    if (entrada.cancelada || entrada.qr_validado) return false;
+    if (entrada.cancelada || entrada.qr_validado || entrada.funcionCancelada) return false;
 
     const ahora = new Date();
     const diferenciaHoras = (entrada.fechaHoraFuncion.getTime() - ahora.getTime()) / (1000 * 60 * 60);
@@ -76,29 +80,19 @@ export class MisEntradasService {
     return diferenciaHoras >= HORAS_LIMITE_CANCELACION;
   }
 
-  // Cancela y acredita el total como crédito en el perfil (no devuelve dinero, según pidió el cliente)
+  // Cancela y acredita el importe como crédito en el perfil (no devuelve dinero, según pidió el cliente)
   async cancelar(entrada: EntradaUsuario): Promise<{ error: string | null }> {
     if (!this.puedeCancelarse(entrada)) {
       return { error: 'Esta entrada ya no se puede cancelar (menos de 2hs para la función, o ya fue usada).' };
     }
 
-    const { error: errorCancelacion } = await this.supabaseService.client
-      .from('entradas')
-      .update({ cancelada: true })
-      .eq('id', entrada.id);
+    // SPRINT: la cancelación completa ocurre en una función de Postgres (atómica): marca la
+    // entrada como cancelada, libera las butacas, acredita el crédito y avisa al primero de la
+    // lista de espera. Antes eran dos updates sueltos desde acá y podían quedar a medias.
+    const { error } = await this.supabaseService.client.rpc('cancelar_entrada', {
+      p_entrada_id: entrada.id
+    });
 
-    if (errorCancelacion) {
-      return { error: errorCancelacion.message };
-    }
-
-    const perfil = this.authService.perfil();
-    if (perfil) {
-      await this.supabaseService.client
-        .from('perfiles')
-        .update({ credito_disponible: perfil.credito_disponible + entrada.total })
-        .eq('id', perfil.id);
-    }
-
-    return { error: null };
+    return { error: error?.message ?? null };
   }
 }

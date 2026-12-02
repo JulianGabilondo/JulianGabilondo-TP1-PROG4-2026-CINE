@@ -1,0 +1,66 @@
+<h1>Cupones</h1>
+<p class="ayuda">
+  Los cupones <strong>automáticos</strong> se ofrecen solos en el checkout: el de primera compra a quien
+  todavía no lo usó, y el de mayores de 50 a quien corresponda por edad. Solo puede haber uno activo de cada tipo.
+  Los <strong>promocionales</strong> los escribe el cliente con su código.
+</p>
+
+<form [formGroup]="form" (ngSubmit)="crear()" class="form-admin">
+    <label>
+    Tipo
+    <select formControlName="tipo">
+      @for (tipo of tiposCupon; track tipo) {
+        <option [value]="tipo">{{ etiquetasTipo[tipo] }}</option>
+      }
+    </select>
+  </label>
+  @if (esPromocional()) {
+    <label>
+      Código
+      <input type="text" formControlName="codigo" placeholder="Ej: VERANO15">
+    </label>
+  }
+
+  <label>
+    Descuento (%)
+    <input type="number" formControlName="porcentaje" min="1" max="100">
+  </label>
+
+  @if (error()) { <p class="error-form campo-ancho">{{ error() }}</p> }
+  @if (exito()) { <p class="exito-form campo-ancho">{{ exito() }}</p> }
+
+  <div class="acciones-form">
+    <button type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando...' : 'Crear cupón' }}
+    </button>
+  </div>
+</form>
+
+<h2>Cupones cargados</h2>
+
+<table class="tabla-admin">
+  <thead>
+    <tr><th>Tipo</th><th>Código</th><th>Descuento (%)</th><th>Estado</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (cupon of cupones(); track cupon.id) {
+      <tr>
+        <td>{{ etiquetasTipo[cupon.tipo] }}</td>
+        <td>{{ cupon.codigo ?? '—' }}</td>
+        <td>
+          <!-- Input editable en la fila: se guarda con el botón de al lado -->
+          <input #pct type="number" min="1" max="100" [value]="cupon.porcentaje_descuento">
+          <button class="boton-chico" (click)="guardarPorcentaje(cupon, pct.value)">Guardar</button>
+        </td>
+        <td>{{ cupon.activo ? 'Activo' : 'Inactivo' }}</td>
+        <td>
+          <button class="boton-secundario boton-chico" (click)="alternarEstado(cupon)">
+            {{ cupon.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="5">Todavía no hay cupones cargados.</td></tr>
+    }
+  </tbody>
+</table>

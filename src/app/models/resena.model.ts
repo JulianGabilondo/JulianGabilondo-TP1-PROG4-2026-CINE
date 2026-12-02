@@ -18,4 +18,5 @@ export interface Funcion {
   hora_fin: string;
   precio_base: number;
   precio_vip: number;
+  cancelada?: boolean; // SPRINT: función cancelada por el cine
 }

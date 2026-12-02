@@ -53,11 +53,17 @@
       </div>
     </div>
     <canvas #canvasPeliculas></canvas>
+    @if (peliculasMasVistas().length === 0) {
+      <p class="sin-datos">Todavía no hay películas vistas en este período.</p>
+    }
   </div>
 
   <div class="card-grafico">
     <h2>Candy bar más vendido</h2>
     <canvas #canvasProductos></canvas>
+    @if (productosMasVendidos().length === 0) {
+      <p class="sin-datos">Todavía no hay productos vendidos.</p>
+    }
   </div>
 </section>
 

@@ -25,6 +25,16 @@ export interface FuncionAdmin {
   pelicula_titulo: string;
   sala_id: number;
   sala_nombre: string;
+  cancelada: boolean; // SPRINT: función cancelada por el cine
+  en_espera: number;  // SPRINT: personas en lista de espera de esa función
+}
+
+// SPRINT: resumen que devuelve la cancelación de una función
+export interface ResultadoCancelacion {
+  entradas: number;      // entradas canceladas
+  usuarios: number;      // usuarios distintos afectados
+  sin_cuenta: number;    // compras anónimas: no hay cuenta donde acreditar
+  credito_total: number; // plata acreditada en total
 }
 
 const MARGEN_MINUTOS = 30;
@@ -47,6 +57,7 @@ export class FuncionesAdminService {
 
   // Lista las funciones futuras con título de película y nombre de sala
   // ya resueltos, usando la vista `vista_funciones_admin`
+  // (SPRINT: la vista ahora también trae `cancelada` y `en_espera`)
   async listar(): Promise<FuncionAdmin[]> {
     const hoy = new Date().toISOString().split('T')[0];
 
@@ -82,7 +93,8 @@ export class FuncionesAdminService {
     const { data: funcionesDelDia } = await this.supabaseService.client
       .from('funciones')
       .select('sala_id, hora_inicio, hora_fin')
-      .eq('fecha', fecha);
+      .eq('fecha', fecha)
+      .eq('cancelada', false); // SPRINT: una función cancelada libera la sala para ese horario
 
     for (const sala of salas) {
       const ocupaciones = (funcionesDelDia ?? []).filter(f => f.sala_id === sala.id);
@@ -141,21 +153,45 @@ export class FuncionesAdminService {
     return { error: null };
   }
 
-  async actualizarPrecio(funcionId: number, precioBase: number, precioVip: number): Promise<{ error: string | null }> {
-    const { error } = await this.supabaseService.client
+  // SPRINT: ahora recibe la función entera para poder dejar en el log qué precio había antes.
+  // Además verifica que la fila realmente se haya actualizado: si el RLS no deja modificar,
+  // Supabase no da error, simplemente no toca nada, y antes la pantalla decía "ok" igual.
+  async actualizarPrecio(funcion: FuncionAdmin, precioBase: number, precioVip: number): Promise<{ error: string | null }> {
+    const { data, error } = await this.supabaseService.client
       .from('funciones')
       .update({ precio_base: precioBase, precio_vip: precioVip })
-      .eq('id', funcionId);
+      .eq('id', funcion.id)
+      .select('id');
 
-    if (!error) {
-      await this.registrarLog('modificar_precio', {
-        funcion_id: funcionId,
-        precio_base: precioBase,
-        precio_vip: precioVip
-      });
+    if (error || !data || data.length === 0) {
+      return { error: 'No se pudo guardar. Revisá tus permisos e intentá de nuevo.' };
     }
 
-    return { error: error?.message ?? null };
+    // Queda registrado quién modificó el precio, de cuánto a cuánto y de qué función
+    await this.registrarLog('modificar_precio', {
+      funcion_id: funcion.id,
+      pelicula: funcion.pelicula_titulo,
+      fecha: funcion.fecha,
+      hora: funcion.hora_inicio,
+      precio_base_anterior: funcion.precio_base,
+      precio_base_nuevo: precioBase,
+      precio_vip_anterior: funcion.precio_vip,
+      precio_vip_nuevo: precioVip
+    });
+
+    return { error: null };
+  }
+
+  // SPRINT: cancela una función completa. Todo ocurre DENTRO de la función cancelar_funcion
+  // de Postgres (crédito a cada comprador + liberar butacas + notificaciones + cerrar la lista
+  // de espera + log), así que es atómico: o se hace todo o no se hace nada.
+  async cancelarFuncion(funcionId: number): Promise<{ resultado: ResultadoCancelacion | null; error: string | null }> {
+    const { data, error } = await this.supabaseService.client.rpc('cancelar_funcion', {
+      p_funcion_id: funcionId
+    });
+
+    if (error) return { resultado: null, error: error.message };
+    return { resultado: data as ResultadoCancelacion, error: null };
   }
 
   // Log de actividad, pedido explícitamente por el cliente en los emails

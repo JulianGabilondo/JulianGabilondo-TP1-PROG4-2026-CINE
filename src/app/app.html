@@ -4,15 +4,21 @@
   <div class="nav-links">
     <a routerLink="/proximamente">Próximamente</a>
 
-    @if (authService.esAdmin()) {
+    @if (authService.tieneAccesoAdmin()) {
       <a routerLink="/admin">Admin</a>
     }
     @if (authService.esEmpleado()) {
       <a routerLink="/empleado">Validar QR</a>
     }
 
-    @if (authService.estaLogueado()) {
-      <a routerLink="/perfil">Mi perfil</a>
+        @if (authService.estaLogueado()) {
+      <a routerLink="/proponer">Proponer película</a>
+      <a routerLink="/perfil">
+        Mi perfil
+        @if (notificaciones.noLeidas() > 0) {
+          <span class="badge-avisos">{{ notificaciones.noLeidas() }}</span>
+        }
+      </a>
     } @else {
       <a routerLink="/login">Ingresar</a>
     }
